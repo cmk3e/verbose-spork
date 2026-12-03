@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SB vs open · 40bb drill</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#f0eee3; --ink:#15231c; --muted:#5b6a61; --panel:#e4e1d2; --line:#c6c2ae;
+    --call:#2d7a6a; --on-call:#ffffff; --raise:#a9761a; --on-raise:#ffffff;
+    --fold:#7d8782; --good:#2d7a6a; --bad:#b3261e; --seat:#d8d4c2;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1d17; --ink:#ece8da; --muted:#92a299; --panel:#142a22; --line:#274237;
+      --call:#5fb8a4; --on-call:#0a1a14; --raise:#dcae52; --on-raise:#1a1306;
+      --fold:#6a7770; --good:#5fb8a4; --bad:#ef7b70; --seat:#1b362c;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh; padding:20px 16px 48px;
+  }
+  main{max-width:640px;margin:0 auto}
+  h1{
+    font:600 1.35rem/1.2 "Iowan Old Style",Palatino,Georgia,serif;
+    margin:0 0 2px; letter-spacing:.01em;
+  }
+  .sub{color:var(--muted);margin:0 0 16px;font-size:.92rem}
+  :focus-visible{outline:3px solid var(--raise);outline-offset:2px}
+
+  .scorebar{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;margin-bottom:14px}
+  .scorebar b{font:600 1.5rem/1 "Iowan Old Style",Palatino,Georgia,serif}
+  .scorebar span{color:var(--muted);font-size:.85rem;display:block}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+  .chip{
+    border:1.5px solid var(--line);background:transparent;color:var(--muted);
+    border-radius:999px;padding:5px 12px;font:inherit;font-size:.88rem;cursor:pointer;
+  }
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+  .seats{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:6px}
+  .seat{
+    background:var(--seat);color:var(--muted);text-align:center;border-radius:8px;
+    padding:8px 0;font-size:.72rem;font-weight:600;
+  }
+  .seat.raiser{background:var(--raise);color:var(--on-raise)}
+  .seat.hero{background:var(--ink);color:var(--bg)}
+  .seat.bb{opacity:.7}
+  .situation{margin:8px 0 18px;font-size:1.02rem}
+
+  .hand{display:flex;gap:14px;justify-content:center;margin:6px 0 22px}
+  .card{
+    width:clamp(92px,27vw,128px);aspect-ratio:5/7;background:#f8f4e8;color:#1b1b1b;
+    border-radius:12px;border:1px solid rgba(0,0,0,.25);
+    box-shadow:0 2px 0 rgba(0,0,0,.18);
+    display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px;
+    font-family:"Iowan Old Style",Palatino,Georgia,serif;
+  }
+  .card.red{color:#b3261e}
+  .card .r{font-size:clamp(1.6rem,7vw,2.2rem);font-weight:700;line-height:1}
+  .card .s{font-size:clamp(2.6rem,12vw,3.8rem);line-height:1;align-self:center}
+  .card .r2{font-size:clamp(1.6rem,7vw,2.2rem);font-weight:700;line-height:1;align-self:flex-end;transform:rotate(180deg)}
+
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .act{
+    font:inherit;font-weight:700;font-size:1.05rem;padding:16px 8px;border-radius:12px;
+    border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;
+  }
+  .act small{display:block;font-weight:500;font-size:.72rem;opacity:.75;margin-top:2px}
+  .act.call{background:var(--call);border-color:var(--call);color:var(--on-call)}
+  .act.raise{background:var(--raise);border-color:var(--raise);color:var(--on-raise)}
+  .act:disabled{opacity:.45;cursor:default}
+
+  .feedback{min-height:3.2em;margin:16px 0 4px;font-size:1.05rem}
+  .feedback.good{color:var(--good)} .feedback.bad{color:var(--bad)}
+  .feedback strong{font-weight:700}
+  .nextrow{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .btn{
+    font:inherit;font-weight:600;padding:9px 16px;border-radius:10px;cursor:pointer;
+    border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);
+  }
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  [hidden]{display:none !important}
+
+  section.panel{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+  h2{font:600 1.05rem/1.2 "Iowan Old Style",Palatino,Georgia,serif;margin:0 0 10px}
+  .chartbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  select{
+    font:inherit;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);
+    border-radius:8px;padding:6px 10px;
+  }
+  .grid{display:grid;grid-template-columns:repeat(13,1fr);gap:2px}
+  .cell{
+    aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    font-size:clamp(.5rem,2.3vw,.72rem);font-weight:600;border-radius:3px;
+    background:var(--panel);color:var(--muted);
+  }
+  .cell.call{background:var(--call);color:var(--on-call)}
+  .cell.raise{background:var(--raise);color:var(--on-raise)}
+  .cell.fold{background:var(--panel);color:var(--muted)}
+  .cell.off{background:transparent;color:var(--muted);opacity:.28;font-weight:400}
+  .cell.cur{outline:3px solid var(--ink);outline-offset:1px;position:relative;z-index:1}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  table{border-collapse:collapse;width:100%;font-size:.92rem}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  th{font-weight:600;color:var(--muted);font-size:.82rem}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .missed{margin:10px 0 0;color:var(--muted);font-size:.9rem}
+  .hint{color:var(--muted);font-size:.82rem;margin-top:14px}
+  @media (prefers-reduced-motion: no-preference){
+    .card{transition:transform .12s}
+    .card.flip{transform:translateY(-3px)}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Small blind vs open · 40 bb</h1>
+  <p class="sub">Fold, call or 3-bet. Hands come from suited K/Q/J, non-ace offsuit broadways and pocket pairs.</p>
+
+  <div class="scorebar" aria-live="off">
+    <div><b id="sAcc">–</b><span>accuracy</span></div>
+    <div><b id="sCount">0</b><span>hands</span></div>
+    <div><b id="sStreak">0</b><span>streak</span></div>
+    <div><b id="sBest">0</b><span>best streak</span></div>
+  </div>
+
+  <div class="chips" id="posChips" role="group" aria-label="Opening positions to drill"></div>
+
+  <div class="seats" id="seats" aria-hidden="true"></div>
+  <p class="situation" id="situation"></p>
+
+  <div class="hand" id="hand"></div>
+
+  <div class="actions">
+    <button class="act" id="bFold" data-a="fold">Fold<small>F or 1</small></button>
+    <button class="act call" id="bCall" data-a="call">Call<small>C or 2</small></button>
+    <button class="act raise" id="bRaise" data-a="raise">3-bet<small>R or 3</small></button>
+  </div>
+
+  <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+  <div class="nextrow">
+    <button class="btn" id="bNext" hidden>Next hand (Enter)</button>
+    <button class="btn ghost" id="bPeek">Show range chart</button>
+  </div>
+
+  <section class="panel" id="chartPanel" hidden>
+    <h2>Range chart</h2>
+    <div class="chartbar">
+      <label for="chartPos">Opener</label>
+      <select id="chartPos"></select>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--raise)"></i>3-bet</span>
+      <span><i style="background:var(--call)"></i>Call</span>
+      <span><i style="background:var(--panel);border:1px solid var(--line)"></i>Fold (drilled)</span>
+      <span>Faded cells aren't drilled</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>This session</h2>
+    <table>
+      <thead><tr><th>Opener</th><th class="n">Correct</th><th class="n">Hands</th><th class="n">Accuracy</th></tr></thead>
+      <tbody id="posStats"></tbody>
+    </table>
+    <p class="missed" id="missed"></p>
+    <p class="hint">Hands you miss come up more often until you get them right. Progress lives in this page only and clears on reload.</p>
+    <button class="btn ghost" id="bReset" style="margin-top:10px">Reset session</button>
+  </section>
+</main>
+
+<script>
+/* ============ RANGES (edit here) ============
+   Tokens: "K4s-KQs" suited run, "QTo" single hand, "22-66" pair run, "77+" pairs up.
+   "call" = call the open, "raise" = 3-bet. Anything else in the drill pool is a fold. */
+const RANGES = {
+  'BTN': { label:'BTN',   call:['K4s-KQs','Q6s-QJs','J8s-JTs','QTo','QJo','KTo','KQo','JTo','22-66'], raise:['77+'] },
+  'CO':  { label:'CO',    call:['K5s-KQs','Q7s-QJs','J8s-JTs','KTo','KJo','KQo','QTo','QJo','JTo','22-77'], raise:['88+'] },
+  'HJ':  { label:'HJ',    call:['K6s-KQs','Q8s-QJs','J8s-JTs','QJo','KJo','KQo','22-88'], raise:['99+'] },
+  'LJ':  { label:'LJ',    call:['K6s-KQs','Q8s-QJs','J9s-JTs','KQo','KJo','22-88'], raise:['99+'] },
+  'UTG1':{ label:'UTG+1', call:['K7s-KQs','Q8s-QJs','J9s-JTs','KQo','22-99'], raise:['TT+'] },
+  'UTG': { label:'UTG',   call:['K7s-KQs','Q9s-QTs','J9s-JTs','KQo','22-99'], raise:['TT+'] }
+};
+const SEAT_ORDER = ['UTG','UTG1','LJ','HJ','CO','BTN'];
+/* ============================================ */
+
+const RANKS = 'AKQJT98765432';
+const ri = c => RANKS.indexOf(c);
+
+function expand(tok){
+  const out=[]; let m;
+  if((m=tok.match(/^(.)\1-(.)\2$/))){
+    const a=ri(m[1]), b=ri(m[2]);
+    for(let k=Math.min(a,b);k<=Math.max(a,b);k++) out.push(RANKS[k]+RANKS[k]);
+  } else if((m=tok.match(/^(.)\1\+$/))){
+    for(let k=0;k<=ri(m[1]);k++) out.push(RANKS[k]+RANKS[k]);
+  } else if((m=tok.match(/^(.)(.)s-\1(.)s$/))){
+    const a=ri(m[2]), b=ri(m[3]);
+    for(let k=Math.min(a,b);k<=Math.max(a,b);k++) out.push(m[1]+RANKS[k]+'s');
+  } else if((m=tok.match(/^(.)(.)(s|o)$/))){
+    out.push(tok);
+  } else throw new Error('Bad range token: '+tok);
+  return out;
+}
+const MAP = {};
+for(const p in RANGES){
+  MAP[p]=new Map();
+  RANGES[p].call.forEach(t=>expand(t).forEach(h=>MAP[p].set(h,'call')));
+  RANGES[p].raise.forEach(t=>expand(t).forEach(h=>MAP[p].set(h,'raise')));
+}
+const actionFor=(p,h)=>MAP[p].get(h)||'fold';
+
+/* Drill pool */
+const POOL=[];
+['K','Q','J'].forEach(hi=>{
+  for(let k=ri(hi)+1;k<13;k++) POOL.push(hi+RANKS[k]+'s');
+});
+['KQo','KJo','KTo','QJo','QTo','JTo'].forEach(h=>POOL.push(h));
+for(let k=0;k<13;k++) POOL.push(RANKS[k]+RANKS[k]);
+const POOLSET=new Set(POOL);
+
+const ACTNAME={fold:'fold',call:'call',raise:'3-bet'};
+const SUITS=[['♠',false],['♥',true],['♦',true],['♣',false]];
+
+/* State */
+let active=new Set(Object.keys(RANGES));
+let cur=null, answered=false, timer=null, last=null;
+let weight={};
+let S;
+function freshStats(){
+  S={total:0,correct:0,streak:0,best:0,byPos:{},misses:{}};
+  Object.keys(RANGES).forEach(p=>S.byPos[p]={t:0,c:0});
+}
+freshStats();
+
+const $=id=>document.getElementById(id);
+
+/* UI builders */
+function buildChips(){
+  const box=$('posChips'); box.innerHTML='';
+  SEAT_ORDER.forEach(p=>{
+    const b=document.createElement('button');
+    b.className='chip'; b.textContent=RANGES[p].label;
+    b.setAttribute('aria-pressed',active.has(p));
+    b.onclick=()=>{
+      if(active.has(p)){ if(active.size===1) return; active.delete(p); } else active.add(p);
+      b.setAttribute('aria-pressed',active.has(p));
+      if(!active.has(cur.pos)) nextHand();
+    };
+    box.appendChild(b);
+  });
+  const sel=$('chartPos'); sel.innerHTML='';
+  SEAT_ORDER.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=RANGES[p].label;sel.appendChild(o);});
+  sel.onchange=()=>drawGrid(sel.value, cur && cur.pos===sel.value ? cur.hand : null);
+}
+
+function drawSeats(pos){
+  const box=$('seats'); box.innerHTML='';
+  const seats=[...SEAT_ORDER.map(p=>({k:p,t:RANGES[p].label})),{k:'SB',t:'SB'},{k:'BB',t:'BB'}];
+  seats.forEach(s=>{
+    const d=document.createElement('div');
+    d.className='seat'+(s.k===pos?' raiser':'')+(s.k==='SB'?' hero':'')+(s.k==='BB'?' bb':'');
+    d.textContent=s.t; box.appendChild(d);
+  });
+}
+
+function cardEl(rank,suit){
+  const [sym,red]=suit;
+  const d=document.createElement('div');
+  d.className='card'+(red?' red':'');
+  const r=rank==='T'?'10':rank;
+  d.innerHTML='<span class="r"></span><span class="s"></span><span class="r2"></span>';
+  d.children[0].textContent=r; d.children[1].textContent=sym; d.children[2].textContent=r;
+  return d;
+}
+
+function dealSuits(hand){
+  const idx=[0,1,2,3].sort(()=>Math.random()-.5);
+  if(hand.endsWith('s')) return [SUITS[idx[0]],SUITS[idx[0]]];
+  return [SUITS[idx[0]],SUITS[idx[1]]];
+}
+
+function drawGrid(pos,hl){
+  $('chartPos').value=pos;
+  const g=$('grid'); g.innerHTML='';
+  for(let i=0;i<13;i++) for(let j=0;j<13;j++){
+    let h;
+    if(i===j) h=RANKS[i]+RANKS[i];
+    else if(i<j) h=RANKS[i]+RANKS[j]+'s';
+    else h=RANKS[j]+RANKS[i]+'o';
+    const c=document.createElement('div');
+    c.textContent=h.replace(/(.)(.)(.)?/,(m,a,b,t)=>a+b+(t||''));
+    let cls='cell ';
+    cls+= POOLSET.has(h) ? actionFor(pos,h) : 'off';
+    if(h===hl) cls+=' cur';
+    c.className=cls; g.appendChild(c);
+  }
+}
+
+/* Game flow */
+function pickPos(){
+  const a=[...active]; return a[Math.floor(Math.random()*a.length)];
+}
+function pickHand(pos){
+  let tot=0; const ws=POOL.map(h=>{
+    let w=weight[pos+h]||1;
+    if(last && last.pos===pos && last.hand===h) w=0;
+    tot+=w; return w;
+  });
+  let r=Math.random()*tot;
+  for(let i=0;i<POOL.length;i++){ r-=ws[i]; if(r<=0) return POOL[i]; }
+  return POOL[0];
+}
+
+function nextHand(){
+  clearTimeout(timer);
+  const pos=pickPos(), hand=pickHand(pos);
+  cur={pos,hand,suits:dealSuits(hand)};
+  last={pos,hand};
+  answered=false;
+  drawSeats(pos);
+  $('situation').textContent=RANGES[pos].label+' opens. Everyone folds to you in the small blind, 40 bb effective.';
+  const box=$('hand'); box.innerHTML='';
+  box.appendChild(cardEl(hand[0],cur.suits[0]));
+  box.appendChild(cardEl(hand[1],cur.suits[1]));
+  const fb=$('feedback'); fb.textContent=''; fb.className='feedback';
+  $('bNext').hidden=true;
+  document.querySelectorAll('.act').forEach(b=>b.disabled=false);
+  if(!$('chartPanel').hidden){ $('chartPanel').hidden=true; $('bPeek').textContent='Show range chart'; }
+}
+
+function answer(a){
+  if(answered||!cur) return;
+  answered=true;
+  const want=actionFor(cur.pos,cur.hand);
+  const ok=a===want;
+  const key=cur.pos+cur.hand;
+  S.total++; S.byPos[cur.pos].t++;
+  const label=cur.hand.length===2?cur.hand:cur.hand;
+  if(ok){
+    S.correct++; S.byPos[cur.pos].c++; S.streak++; S.best=Math.max(S.best,S.streak);
+    weight[key]=Math.max(1,(weight[key]||1)-1);
+  } else {
+    S.streak=0; weight[key]=Math.min(7,(weight[key]||1)+2);
+    S.misses[key]=(S.misses[key]||0)+1;
+  }
+  document.querySelectorAll('.act').forEach(b=>b.disabled=true);
+  const fb=$('feedback');
+  if(ok){
+    fb.className='feedback good';
+    fb.innerHTML='<strong>Correct.</strong> '+label+' vs '+RANGES[cur.pos].label+' is a '+ACTNAME[want]+'.';
+    timer=setTimeout(nextHand,750);
+  } else {
+    fb.className='feedback bad';
+    fb.innerHTML='<strong>Not quite.</strong> '+label+' vs '+RANGES[cur.pos].label+' is a '+ACTNAME[want]+', not a '+ACTNAME[a]+'.';
+    $('bNext').hidden=false;
+    $('chartPanel').hidden=false; $('bPeek').textContent='Hide range chart';
+    drawGrid(cur.pos,cur.hand);
+    $('bNext').focus({preventScroll:true});
+  }
+  renderStats();
+}
+
+function renderStats(){
+  $('sAcc').textContent=S.total?Math.round(100*S.correct/S.total)+'%':'–';
+  $('sCount').textContent=S.total;
+  $('sStreak').textContent=S.streak;
+  $('sBest').textContent=S.best;
+  const tb=$('posStats'); tb.innerHTML='';
+  SEAT_ORDER.forEach(p=>{
+    const s=S.byPos[p]; const tr=document.createElement('tr');
+    tr.innerHTML='<td></td><td class="n"></td><td class="n"></td><td class="n"></td>';
+    tr.children[0].textContent=RANGES[p].label;
+    tr.children[1].textContent=s.c; tr.children[2].textContent=s.t;
+    tr.children[3].textContent=s.t?Math.round(100*s.c/s.t)+'%':'–';
+    tb.appendChild(tr);
+  });
+  const top=Object.entries(S.misses).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  $('missed').textContent=top.length
+    ? 'Most missed: '+top.map(([k,n])=>{
+        const p=SEAT_ORDER.find(x=>k.startsWith(x)); return k.slice(p.length)+' vs '+RANGES[p].label+(n>1?' ×'+n:'');
+      }).join(', ')
+    : '';
+}
+
+/* Events */
+document.querySelectorAll('.act').forEach(b=>b.onclick=()=>answer(b.dataset.a));
+$('bNext').onclick=nextHand;
+$('bPeek').onclick=()=>{
+  const p=$('chartPanel'); p.hidden=!p.hidden;
+  $('bPeek').textContent=p.hidden?'Show range chart':'Hide range chart';
+  if(!p.hidden) drawGrid(cur.pos, answered?cur.hand:null);
+};
+$('bReset').onclick=()=>{ freshStats(); weight={}; renderStats(); nextHand(); };
+
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const t=e.target.tagName;
+  if(t==='SELECT') return;
+  const k=e.key.toLowerCase();
+  if(!answered){
+    if(k==='f'||k==='1') answer('fold');
+    else if(k==='c'||k==='2') answer('call');
+    else if(k==='r'||k==='3') answer('raise');
+  } else if(k==='enter'||k===' '){
+    if(t==='BUTTON' && e.target.id!=='bNext') return;
+    e.preventDefault(); nextHand();
+  }
+});
+
+buildChips(); renderStats(); nextHand();
+</script>
+</body>
+</html>
