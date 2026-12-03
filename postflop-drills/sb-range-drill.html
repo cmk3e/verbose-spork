@@ -124,7 +124,7 @@
 <body>
 <main>
   <h1>Small blind vs open · 40 bb</h1>
-  <p class="sub">Fold, call or 3-bet. Hands come from suited K/Q/J, non-ace offsuit broadways and pocket pairs.</p>
+  <p class="sub">Fold, call or 3-bet. Hands come from suited A/K/Q/J, non-ace offsuit broadways and pocket pairs.</p>
 
   <div class="scorebar" aria-live="off">
     <div><b id="sAcc">–</b><span>accuracy</span></div>
@@ -184,12 +184,12 @@
    Tokens: "K4s-KQs" suited run, "QTo" single hand, "22-66" pair run, "77+" pairs up.
    "call" = call the open, "raise" = 3-bet. Anything else in the drill pool is a fold. */
 const RANGES = {
-  'BTN': { label:'BTN',   call:['K4s-KQs','Q6s-QJs','J8s-JTs','QTo','QJo','KTo','KQo','JTo','22-66'], raise:['77+'] },
-  'CO':  { label:'CO',    call:['K5s-KQs','Q7s-QJs','J8s-JTs','KTo','KJo','KQo','QTo','QJo','JTo','22-77'], raise:['88+'] },
-  'HJ':  { label:'HJ',    call:['K6s-KQs','Q8s-QJs','J8s-JTs','QJo','KJo','KQo','22-88'], raise:['99+'] },
-  'LJ':  { label:'LJ',    call:['K6s-KQs','Q8s-QJs','J9s-JTs','KQo','KJo','22-88'], raise:['99+'] },
-  'UTG1':{ label:'UTG+1', call:['K7s-KQs','Q8s-QJs','J9s-JTs','KQo','22-99'], raise:['TT+'] },
-  'UTG': { label:'UTG',   call:['K7s-KQs','Q9s-QTs','J9s-JTs','KQo','22-99'], raise:['TT+'] }
+  'BTN': { label:'BTN',   call:['A2s-AKs','K4s-KQs','Q6s-QJs','J8s-JTs','QTo','QJo','KTo','KQo','JTo','22-66'], raise:['77+','ATs-AKs','KQs'] },
+  'CO':  { label:'CO',    call:['A2s-AKs','K5s-KQs','Q7s-QJs','J8s-JTs','KTo','KJo','KQo','QTo','QJo','JTo','22-77'], raise:['88+','AJs-AKs','K4s','KJs','KQs'] },
+  'HJ':  { label:'HJ',    call:['A2s-AKs','K6s-KQs','Q8s-QJs','J8s-JTs','QJo','KJo','KQo','22-88'], raise:['99+','AQs-AKs','A2s','K5s','KQs'] },
+  'LJ':  { label:'LJ',    call:['A2s-AKs','K6s-KQs','Q8s-QJs','J9s-JTs','KQo','KJo','22-88'], raise:['99+','AQs-AKs','A2s','A6s'] },
+  'UTG1':{ label:'UTG+1', call:['A2s-AKs','K7s-KQs','Q8s-QJs','J9s-JTs','KQo','22-99'], raise:['TT+','AKs','A2s'] },
+  'UTG': { label:'UTG',   call:['A2s-AKs','K7s-KQs','Q9s-QTs','J9s-JTs','KQo','22-99'], raise:['TT+','AKs','A2s'] }
 };
 const SEAT_ORDER = ['UTG','UTG1','LJ','HJ','CO','BTN'];
 /* ============================================ */
@@ -222,7 +222,7 @@ const actionFor=(p,h)=>MAP[p].get(h)||'fold';
 
 /* Drill pool */
 const POOL=[];
-['K','Q','J'].forEach(hi=>{
+['A','K','Q','J'].forEach(hi=>{
   for(let k=ri(hi)+1;k<13;k++) POOL.push(hi+RANKS[k]+'s');
 });
 ['KQo','KJo','KTo','QJo','QTo','JTo'].forEach(h=>POOL.push(h));
