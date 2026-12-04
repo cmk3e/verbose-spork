@@ -44,14 +44,20 @@
   }
   .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
-  .seats{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:6px}
-  .seat{
-    background:var(--seat);color:var(--muted);text-align:center;border-radius:8px;
-    padding:8px 0;font-size:.72rem;font-weight:600;
-  }
-  .seat.raiser{background:var(--raise);color:var(--on-raise)}
-  .seat.hero{background:var(--ink);color:var(--bg)}
-  .seat.bb{opacity:.7}
+  .tablewrap{max-width:420px;margin:0 auto 4px}
+  .tbl{width:100%;height:auto;display:block}
+  .tbl .felt{fill:var(--panel);stroke:var(--line);stroke-width:2}
+  .tbl .rail{fill:none;stroke:var(--line);stroke-width:1;opacity:.6}
+  .tbl .st rect{fill:var(--seat)}
+  .tbl .st text{fill:var(--muted);font:600 11px system-ui,sans-serif}
+  .tbl .st.raiser rect{fill:var(--raise)}
+  .tbl .st.raiser text{fill:var(--on-raise)}
+  .tbl .st.hero rect{fill:var(--ink)}
+  .tbl .st.hero text{fill:var(--bg)}
+  .tbl .chip1{fill:var(--raise);stroke:var(--bg);stroke-width:2}
+  .tbl .dbtn{fill:#f8f4e8;stroke:#1b1b1b;stroke-width:1}
+  .tbl .dtxt{fill:#1b1b1b;font:700 9px system-ui,sans-serif}
+  .tbl .tag{fill:var(--raise);font:700 10px system-ui,sans-serif}
   .situation{margin:8px 0 18px;font-size:1.02rem}
 
   .hand{display:flex;gap:14px;justify-content:center;margin:6px 0 22px}
@@ -135,7 +141,7 @@
 
   <div class="chips" id="posChips" role="group" aria-label="Opening positions to drill"></div>
 
-  <div class="seats" id="seats" aria-hidden="true"></div>
+  <div class="tablewrap" id="seats"></div>
   <p class="situation" id="situation"></p>
 
   <div class="hand" id="hand"></div>
@@ -184,12 +190,12 @@
    Tokens: "K4s-KQs" suited run, "QTo" single hand, "22-66" pair run, "77+" pairs up.
    "call" = call the open, "raise" = 3-bet. Anything else in the drill pool is a fold. */
 const RANGES = {
-  'BTN': { label:'BTN',   call:['A2s-AKs','K4s-KQs','Q6s-QJs','J8s-JTs','QTo','QJo','KTo','KQo','JTo','22-66'], raise:['77+','ATs-AKs','KQs','A5o'] },
-  'CO':  { label:'CO',    call:['A2s-AKs','K5s-KQs','Q7s-QJs','J8s-JTs','KTo','KJo','KQo','QTo','QJo','JTo','22-77'], raise:['88+','AJs-AKs','K4s','KJs','KQs','A5o','A8o','A9o','ATo','AJo','AQo','AKo'] },
+  'BTN': { label:'BTN',   call:['A2s-AKs','K4s-KQs','Q6s-QJs','J8s-JTs','QTo','QJo','KTo','KQo','JTo','22-66'], raise:['77+','ATs-AKs','KQs','A5o','KJo','KQo'] },
+  'CO':  { label:'CO',    call:['A2s-AKs','K5s-KQs','Q7s-QJs','J8s-JTs','KTo','KJo','KQo','QTo','QJo','JTo','22-77'], raise:['88+','AJs-AKs','K4s','KQs','A5o','A8o','A9o','ATo','AJo','AQo','AKo','KQo'] },
   'HJ':  { label:'HJ',    call:['A2s-AKs','K6s-KQs','Q8s-QJs','J8s-JTs','QJo','KJo','KQo','22-88'], raise:['99+','AQs-AKs','A2s','K5s','KQs','A9o','ATo','AJo','AQo','AKo'] },
   'LJ':  { label:'LJ',    call:['A2s-AKs','K6s-KQs','Q8s-QJs','J9s-JTs','KQo','KJo','22-88'], raise:['99+','AQs-AKs','A2s','A6s','ATo','AJo','AQo','AKo'] },
-  'UTG1':{ label:'UTG+1', call:['A2s-AKs','K7s-KQs','Q8s-QJs','J9s-JTs','KQo','ATo','AJo','22-99'], raise:['TT+','AKs','A2s','AQo','AKo'] },
-  'UTG': { label:'UTG',   call:['A2s-AKs','K7s-KQs','Q9s-QTs','J9s-JTs','KQo','22-99'], raise:['TT+','AKs','A2s','AJo','AQo','AKo'] }
+  'UTG1':{ label:'UTG+1', call:['A2s-AKs','K7s-KQs','Q8s-QJs','J9s-JTs','KQo','22-99'], raise:['TT+','AKs','A2s','ATo','AJo','AQo','AKo','KJo'] },
+  'UTG': { label:'UTG',   call:['A2s-AKs','K7s-KQs','Q9s-QJs','J9s-JTs','KQo','22-99'], raise:['TT+','AKs','A2s','ATo','AJo','AQo','AKo','KJo'] }
 };
 const SEAT_ORDER = ['UTG','UTG1','LJ','HJ','CO','BTN'];
 /* ============================================ */
@@ -266,13 +272,31 @@ function buildChips(){
 }
 
 function drawSeats(pos){
-  const box=$('seats'); box.innerHTML='';
-  const seats=[...SEAT_ORDER.map(p=>({k:p,t:RANGES[p].label})),{k:'SB',t:'SB'},{k:'BB',t:'BB'}];
-  seats.forEach(s=>{
-    const d=document.createElement('div');
-    d.className='seat'+(s.k===pos?' raiser':'')+(s.k==='SB'?' hero':'')+(s.k==='BB'?' bb':'');
-    d.textContent=s.t; box.appendChild(d);
+  const order=['SB','BB','UTG','UTG1','LJ','HJ','CO','BTN'];
+  const lab={SB:'SB',BB:'BB',UTG:'UTG',UTG1:'UTG+1',LJ:'LJ',HJ:'HJ',CO:'CO',BTN:'BTN'};
+  const cx=180, cy=112, rx=146, ry=80;
+  const who=RANGES[pos].label;
+  let o='<svg class="tbl" viewBox="0 0 360 224" role="img" aria-label="'+who+' raises. You are in the small blind. Everyone else has folded.">';
+  o+='<ellipse class="felt" cx="'+cx+'" cy="'+cy+'" rx="122" ry="58"/>';
+  o+='<ellipse class="rail" cx="'+cx+'" cy="'+cy+'" rx="108" ry="46"/>';
+  order.forEach((k,i)=>{
+    const a=(90+i*45)*Math.PI/180;
+    const x=cx+rx*Math.cos(a), y=cy+ry*Math.sin(a);
+    const cls=k===pos?'raiser':(k==='SB'?'hero':'folded');
+    o+='<g class="st '+cls+'"><rect x="'+(x-28)+'" y="'+(y-12)+'" width="56" height="24" rx="12"/>'+
+       '<text x="'+x+'" y="'+(y+4)+'" text-anchor="middle">'+lab[k]+(k==='SB'?' · you':'')+'</text></g>';
+    if(k===pos){
+      const px=cx+(x-cx)*0.60, py=cy+(y-cy)*0.60;
+      for(let c=0;c<3;c++) o+='<circle class="chip1" cx="'+px+'" cy="'+(py-c*3)+'" r="8"/>';
+      o+='<text class="tag" x="'+px+'" y="'+(py+22)+'" text-anchor="middle">raises</text>';
+    }
+    if(k==='BTN'){
+      const bx=cx+(x-cx)*0.80-Math.sin(a)*22, by=cy+(y-cy)*0.80+Math.cos(a)*22;
+      o+='<circle class="dbtn" cx="'+bx+'" cy="'+by+'" r="8"/><text class="dtxt" x="'+bx+'" y="'+(by+3)+'" text-anchor="middle">D</text>';
+    }
   });
+  o+='</svg>';
+  $('seats').innerHTML=o;
 }
 
 function cardEl(rank,suit){
