@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SB vs open · 40bb drill</title>
+<script>
+window.addEventListener('error',function(e){
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#b3261e;color:#fff;padding:10px 14px;font:14px/1.4 system-ui,sans-serif';
+  d.textContent='Script error: '+e.message+' (line '+e.lineno+', col '+e.colno+')';
+  document.documentElement.appendChild(d);
+});
+</script>
 <style>
   :root{
     color-scheme: light dark;
